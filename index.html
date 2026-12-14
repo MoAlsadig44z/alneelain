@@ -521,6 +521,30 @@ img, svg, video { max-width: 100%; }
 @media (hover: none) {
   .row:hover .th, .dish:hover, .pm:hover, .cta:hover { transform: none; }
 }
+/* ---- Pizza size picker + "from" price ---- */
+.sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 2px; }
+.sizes[hidden] { display: none; }
+.sz {
+  position: relative; overflow: hidden; display: grid; gap: 4px; justify-items: center; align-content: center;
+  min-height: 70px; padding: 12px 6px 10px; background: var(--raise); border: 1.5px solid var(--line); border-radius: 16px;
+  color: var(--ink); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: border-color .25s ease, background .25s ease, transform .25s ease, box-shadow .25s ease, color .25s ease;
+}
+.sz:hover { border-color: rgba(224,175,85,.65); }
+.sz:active { transform: scale(.96); }
+.sz:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.sz .sz-n { font-size: .95rem; font-weight: 600; unicode-bidi: plaintext; }
+.sz .sz-p { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; direction: ltr; }
+.sz[aria-checked="true"] {
+  background: linear-gradient(160deg, #f0c872, #d39a36); border-color: #f6d58b; color: #1a1210;
+  box-shadow: 0 12px 24px -12px rgba(224,175,85,.85), inset 0 0 0 1px rgba(255,255,255,.25);
+}
+.sz[aria-checked="true"] .sz-p { color: #3a2208; font-weight: 700; }
+.sz[aria-checked="true"]::after {
+  content: "\2713"; position: absolute; top: 5px; inset-inline-end: 8px; font-size: .75rem; font-weight: 700; color: #3a2208;
+}
+.row .price .from, .dish .pr .from { font-size: .72rem; color: var(--muted); font-weight: 400; margin: 0 4px; }
+@media (max-width: 380px) { .sz { min-height: 64px; padding: 10px 4px 8px; } .sz .sz-n { font-size: .85rem; } }
 </style>
 </head>
 <body>
@@ -577,6 +601,7 @@ img, svg, video { max-width: 100%; }
       <span class="cat-tag" id="s-cat"></span>
       <h2 id="s-name" dir="auto"></h2>
       <p class="desc" id="s-desc" hidden></p>
+      <div class="sizes" id="s-sizes" role="radiogroup" hidden></div>
       <div class="big" id="s-price"></div>
       <div class="status" id="s-status" hidden></div>
     </div>
@@ -687,14 +712,51 @@ const MENU = {
       { id: "hot-03", name: { ar: "كباية جبنة ", en: "Coffee cup" }, price: 3, art: "coffee" },
       { id: "hot-04", name: { ar: " جبنة في جبنة", en: "Large Coffee" }, price: 15, art: "coffee" },
       { id: "hot-05", name: { ar: "سيرمس جبنة", en: "Extra-Large Coffee" }, price: 25, art: "coffeexl" }
+    ]},
+    { id: "pizza", art: "pizza", name: { ar: "قسم البيتزا", en: "Pizza" }, items: [
+      { id: "pizza-01", name: { ar: "بيتزا النيلين", en: "Al-Nileen Pizza" }, price: 50000, art: "pz-nileen", sizes: [{ id: "L", label: { ar: "كبير", en: "Large" }, price: 100000 }, { id: "M", label: { ar: "وسط", en: "Medium" }, price: 75000 }, { id: "S", label: { ar: "صغير", en: "Small" }, price: 50000 }] },
+      { id: "pizza-02", name: { ar: "بيتزا مشكلة", en: "Mixed Pizza" }, price: 45000, art: "pz-mixed", sizes: [{ id: "L", label: { ar: "كبير", en: "Large" }, price: 90000 }, { id: "M", label: { ar: "وسط", en: "Medium" }, price: 70000 }, { id: "S", label: { ar: "صغير", en: "Small" }, price: 45000 }] },
+      { id: "pizza-03", name: { ar: "بيتزا فراخ", en: "Chicken Pizza" }, price: 45000, art: "pz-chicken", sizes: [{ id: "L", label: { ar: "كبير", en: "Large" }, price: 85000 }, { id: "M", label: { ar: "وسط", en: "Medium" }, price: 65000 }, { id: "S", label: { ar: "صغير", en: "Small" }, price: 45000 }] },
+      { id: "pizza-04", name: { ar: "بيتزا فراخ باربكيو", en: "BBQ Chicken Pizza" }, price: 45000, art: "pz-bbq", sizes: [{ id: "L", label: { ar: "كبير", en: "Large" }, price: 85000 }, { id: "M", label: { ar: "وسط", en: "Medium" }, price: 65000 }, { id: "S", label: { ar: "صغير", en: "Small" }, price: 45000 }] },
+      { id: "pizza-05", name: { ar: "بيتزا لحم", en: "Meat Pizza" }, price: 45000, art: "pz-meat", sizes: [{ id: "L", label: { ar: "كبير", en: "Large" }, price: 85000 }, { id: "M", label: { ar: "وسط", en: "Medium" }, price: 65000 }, { id: "S", label: { ar: "صغير", en: "Small" }, price: 45000 }] },
+      { id: "pizza-06", name: { ar: "بيتزا هوت دوق", en: "Hot Dog Pizza" }, price: 45000, art: "pz-hotdog", sizes: [{ id: "L", label: { ar: "كبير", en: "Large" }, price: 85000 }, { id: "M", label: { ar: "وسط", en: "Medium" }, price: 65000 }, { id: "S", label: { ar: "صغير", en: "Small" }, price: 45000 }] },
+      { id: "pizza-07", name: { ar: "بيتزا أجبان", en: "Cheese Pizza" }, price: 45000, art: "pz-cheese", sizes: [{ id: "L", label: { ar: "كبير", en: "Large" }, price: 80000 }, { id: "M", label: { ar: "وسط", en: "Medium" }, price: 60000 }, { id: "S", label: { ar: "صغير", en: "Small" }, price: 45000 }] },
+      { id: "pizza-08", name: { ar: "بيتزا ميكس جبن", en: "Mixed Cheese Pizza" }, price: 45000, art: "pz-mixcheese", sizes: [{ id: "L", label: { ar: "كبير", en: "Large" }, price: 85000 }, { id: "M", label: { ar: "وسط", en: "Medium" }, price: 65000 }, { id: "S", label: { ar: "صغير", en: "Small" }, price: 45000 }] },
+      { id: "pizza-09", name: { ar: "بيتزا مارغريتا", en: "Margherita Pizza" }, price: 45000, art: "pz-margherita", sizes: [{ id: "L", label: { ar: "كبير", en: "Large" }, price: 80000 }, { id: "M", label: { ar: "وسط", en: "Medium" }, price: 60000 }, { id: "S", label: { ar: "صغير", en: "Small" }, price: 45000 }] },
+      { id: "pizza-10", name: { ar: "بيتزا قرين فاير", en: "Green Fire Pizza" }, price: 45000, art: "pz-greenfire", sizes: [{ id: "L", label: { ar: "كبير", en: "Large" }, price: 85000 }, { id: "M", label: { ar: "وسط", en: "Medium" }, price: 65000 }, { id: "S", label: { ar: "صغير", en: "Small" }, price: 45000 }] },
+      { id: "pizza-11", name: { ar: "بيتزا خضار", en: "Vegetable Pizza" }, price: 40000, art: "pz-veg", sizes: [{ id: "L", label: { ar: "كبير", en: "Large" }, price: 70000 }, { id: "M", label: { ar: "وسط", en: "Medium" }, price: 55000 }, { id: "S", label: { ar: "صغير", en: "Small" }, price: 40000 }] }
+    ]},
+    { id: "fatayer", art: "fatayer", name: { ar: "قسم الفطائر الشامية", en: "Shami Fatayer" }, items: [
+      { id: "fatayer-01", name: { ar: "فطيرة النيلين", en: "Al-Nileen Fatayer" }, price: 40000, art: "ft-nileen" },
+      { id: "fatayer-02", name: { ar: "فطيرة مشكلة", en: "Mixed Fatayer" }, price: 35000, art: "ft-mixed" },
+      { id: "fatayer-03", name: { ar: "فطيرة فراخ", en: "Chicken Fatayer" }, price: 35000, art: "ft-chicken" },
+      { id: "fatayer-04", name: { ar: "فطيرة فراخ باربكيو", en: "BBQ Chicken Fatayer" }, price: 35000, art: "ft-bbq" },
+      { id: "fatayer-05", name: { ar: "فطيرة لحم", en: "Meat Fatayer" }, price: 35000, art: "ft-meat" },
+      { id: "fatayer-06", name: { ar: "فطيرة هوت دوق", en: "Hot Dog Fatayer" }, price: 35000, art: "ft-hotdog" },
+      { id: "fatayer-07", name: { ar: "فطيرة أجبان", en: "Cheese Fatayer" }, price: 35000, art: "ft-cheese" },
+      { id: "fatayer-08", name: { ar: "فطيرة ميكس جبن", en: "Mixed Cheese Fatayer" }, price: 35000, art: "ft-mixcheese" },
+      { id: "fatayer-09", name: { ar: "فطيرة مارغريتا", en: "Margherita Fatayer" }, price: 35000, art: "ft-margherita" },
+      { id: "fatayer-10", name: { ar: "فطيرة خضار", en: "Vegetable Fatayer" }, price: 30000, art: "ft-veg" }
+    ]},
+    { id: "calzone", art: "calzone", name: { ar: "قسم الكلزوني", en: "Calzone" }, items: [
+      { id: "calzone-01", name: { ar: "كلزوني النيلين", en: "Al-Nileen Calzone" }, price: 50000, art: "cz-nileen" },
+      { id: "calzone-02", name: { ar: "كلزوني مشكل", en: "Mixed Calzone" }, price: 45000, art: "cz-mixed" },
+      { id: "calzone-03", name: { ar: "كلزوني فراخ", en: "Chicken Calzone" }, price: 40000, art: "cz-chicken" },
+      { id: "calzone-04", name: { ar: "كلزوني فراخ باربكيو", en: "BBQ Chicken Calzone" }, price: 40000, art: "cz-bbq" },
+      { id: "calzone-05", name: { ar: "كلزوني لحم", en: "Meat Calzone" }, price: 40000, art: "cz-meat" },
+      { id: "calzone-06", name: { ar: "كلزوني هوت دوق", en: "Hot Dog Calzone" }, price: 40000, art: "cz-hotdog" },
+      { id: "calzone-07", name: { ar: "كلزوني أجبان", en: "Cheese Calzone" }, price: 40000, art: "cz-cheese" },
+      { id: "calzone-08", name: { ar: "كلزوني ميكس جبن", en: "Mixed Cheese Calzone" }, price: 40000, art: "cz-mixcheese" },
+      { id: "calzone-09", name: { ar: "كلزوني مارغريتا", en: "Margherita Calzone" }, price: 40000, art: "cz-margherita" },
+      { id: "calzone-10", name: { ar: "كلزوني خضار", en: "Vegetable Calzone" }, price: 35000, art: "cz-veg" }
     ]}
   ]
 };
 
 /* ---------------- interface text ---------------- */
 const UI = {
-  ar: { explore: "استعرض القائمة", search: "ابحث في القائمة…", all: "الكل", items: n => n + " أصناف", empty: "لا توجد نتائج", emptyHint: "جرّب كلمة أخرى أو امسح البحث.", noneCat: "لا توجد أصناف متاحة حالياً", clear: "مسح البحث", temp: "غير متوفر حالياً", sold: "نفدت الكمية", close: "إغلاق", contact: "للتواصل", call: "اتصال", pay: "حسابات الدفع", acct: "حساب", noAcct: "سيتم إضافة الرقم قريباً", payHint: "اختر وسيلة الدفع", owner: "اسم صاحب الحساب", copy: "نسخ", copied: "تم النسخ", lang: "English", kicker: "قائمة الطعام", err: "تعذّر تحميل القائمة", errHint: "حدّث الصفحة أو اطلب القائمة من النادل." },
-  en: { explore: "Explore Menu", search: "Search the menu…", all: "All", items: n => n + " items", empty: "No matching items", emptyHint: "Try another word or clear the search.", noneCat: "No items currently available", clear: "Clear search", temp: "Currently unavailable", sold: "Sold out", close: "Close", contact: "Contact", call: "Call", pay: "Payment accounts", acct: "Account", noAcct: "Number coming soon", payHint: "Choose a payment method", owner: "Account owner", copy: "Copy", copied: "Copied", lang: "العربية", kicker: "Menu", err: "The menu could not be loaded", errHint: "Refresh the page or ask your waiter for the menu." }
+  ar: { explore: "استعرض القائمة", size: "اختر الحجم", from: "من", search: "ابحث في القائمة…", all: "الكل", items: n => n + " أصناف", empty: "لا توجد نتائج", emptyHint: "جرّب كلمة أخرى أو امسح البحث.", noneCat: "لا توجد أصناف متاحة حالياً", clear: "مسح البحث", temp: "غير متوفر حالياً", sold: "نفدت الكمية", close: "إغلاق", contact: "للتواصل", call: "اتصال", pay: "حسابات الدفع", acct: "حساب", noAcct: "سيتم إضافة الرقم قريباً", payHint: "اختر وسيلة الدفع", owner: "اسم صاحب الحساب", copy: "نسخ", copied: "تم النسخ", lang: "English", kicker: "قائمة الطعام", err: "تعذّر تحميل القائمة", errHint: "حدّث الصفحة أو اطلب القائمة من النادل." },
+  en: { explore: "Explore Menu", size: "Choose size", from: "From", search: "Search the menu…", all: "All", items: n => n + " items", empty: "No matching items", emptyHint: "Try another word or clear the search.", noneCat: "No items currently available", clear: "Clear search", temp: "Currently unavailable", sold: "Sold out", close: "Close", contact: "Contact", call: "Call", pay: "Payment accounts", acct: "Account", noAcct: "Number coming soon", payHint: "Choose a payment method", owner: "Account owner", copy: "Copy", copied: "Copied", lang: "العربية", kicker: "Menu", err: "The menu could not be loaded", errHint: "Refresh the page or ask your waiter for the menu." }
 };
 
 /* ---------------- drawn plates (top-down illustrations, no photos needed) ---------------- */
@@ -1079,6 +1141,103 @@ const ART = {
   },
   melon() { return DARK + '<g transform="translate(0 -20)">' + melonCore() + '</g>'; }
 };
+/* ---------------- Pizza / Shami Fatayer / Calzone illustrations ---------------- */
+const KIND = {
+  nileen:     { c: '#f2c455', s: '#c8402a', t: ['pep', 'chk', 'olv', 'grn', 'mush', 'pep', 'red'], gold: 1 },
+  mixed:      { c: '#f2c455', s: '#c8402a', t: ['pep', 'chk', 'olv', 'grn', 'mush'] },
+  chicken:    { c: '#f3cd66', s: '#c8402a', t: ['chk', 'chk', 'grn', 'corn', 'chk'] },
+  bbq:        { c: '#f0c25a', s: '#7a2e14', t: ['bbq', 'bbq', 'onion', 'bbq', 'swirl'] },
+  meat:       { c: '#efc058', s: '#b8321f', t: ['mince', 'mince', 'pep', 'mince', 'grn'] },
+  hotdog:     { c: '#f2c455', s: '#c8402a', t: ['hot', 'hot', 'hot', 'olv', 'hot'] },
+  cheese:     { c: '#f7d674', s: '#d8a83a', t: ['blob', 'blob', 'blue', 'blob'] },
+  mixcheese:  { c: '#f6d36c', s: '#d8a83a', t: ['blob', 'ched', 'blob', 'blue', 'ched'] },
+  margherita: { c: '#f6e6b4', s: '#d23a24', t: ['moz', 'moz', 'basil', 'moz'], sauce: 1 },
+  greenfire:  { c: '#f2c455', s: '#c8402a', t: ['chili', 'jal', 'chili', 'red', 'jal'] },
+  veg:        { c: '#f0c85e', s: '#c8402a', t: ['grn', 'red', 'olv', 'mush', 'corn', 'grn'] }
+};
+function topping(t, x, y, i) {
+  const r = (i * 53) % 360, T = 'transform="rotate(' + r + ' ' + x + ' ' + y + ')"';
+  switch (t) {
+    case 'pep': return circ(x, y, 7, '#a82d22') + circ(x - 2, y - 2, 2, '#d4574a', .8) + circ(x + 2.5, y + 2, 1.3, '#6e1a14');
+    case 'hot': return circ(x, y, 6.4, '#d98a6a') + '<circle cx="' + x + '" cy="' + y + '" r="4" fill="none" stroke="#a8553a" stroke-width="1.6"/>';
+    case 'chk': return '<rect x="' + (x - 6) + '" y="' + (y - 4) + '" width="12" height="8" rx="3.5" fill="#f6e7c4" ' + T + '/><rect x="' + (x - 4) + '" y="' + (y - 3) + '" width="6" height="3" rx="1.5" fill="#fff8e4" opacity=".8" ' + T + '/>';
+    case 'bbq': return '<rect x="' + (x - 6) + '" y="' + (y - 4) + '" width="12" height="8" rx="3.5" fill="#8a4a22" ' + T + '/><rect x="' + (x - 4) + '" y="' + (y - 3) + '" width="6" height="2.5" rx="1.2" fill="#b9753a" opacity=".8" ' + T + '/>';
+    case 'swirl': return '<path d="M' + (x - 8) + ' ' + y + 'q4-7 8 0t8 0" stroke="#4a2410" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>';
+    case 'mince': return circ(x - 3, y, 3.2, '#6b3a20') + circ(x + 3, y - 2, 2.6, '#8a5030') + circ(x + 1, y + 4, 2.8, '#5a2f18');
+    case 'olv': return '<circle cx="' + x + '" cy="' + y + '" r="4.6" fill="none" stroke="#22171a" stroke-width="2.6"/>';
+    case 'grn': return '<path d="M' + (x - 7) + ' ' + y + 'a7 5 0 0 1 14 0" stroke="#4f9a3a" stroke-width="2.6" fill="none" stroke-linecap="round" ' + T + '/>';
+    case 'red': return '<rect x="' + (x - 5) + '" y="' + (y - 3) + '" width="10" height="6" rx="2" fill="#d6402f" ' + T + '/>';
+    case 'mush': return ellp(x, y, 6, 4.2, '#efe2c8') + ellp(x, y + 1, 2.2, 3.2, '#cdb88f');
+    case 'corn': return circ(x, y, 2.6, '#ffd84a') + circ(x + 5, y + 3, 2.4, '#f5c933');
+    case 'onion': return '<circle cx="' + x + '" cy="' + y + '" r="6" fill="none" stroke="#e6c9ee" stroke-width="2.4"/>';
+    case 'blob': return ellp(x, y, 9, 6, '#fff3c4', .85) + ellp(x - 2, y - 1, 4, 2.5, '#ffffff', .6);
+    case 'ched': return ellp(x, y, 8, 5.5, '#f4a43a', .85);
+    case 'blue': return ellp(x, y, 7, 5, '#e8eddc', .9) + circ(x - 2, y, 1.1, '#6d8aa6') + circ(x + 2, y + 1, 1.1, '#6d8aa6');
+    case 'moz': return ellp(x, y, 12, 8, '#fffaf0') + ellp(x - 3, y - 2, 5, 3, '#fff', .8);
+    case 'basil': return '<path d="M' + x + ' ' + (y + 6) + 'q-9-6 0-14q9 8 0 14Z" fill="#3f8f3a" ' + T + '/><path d="M' + x + ' ' + (y + 5) + 'v-9" stroke="#2c6a2a" stroke-width="1" ' + T + '/>';
+    case 'chili': return '<circle cx="' + x + '" cy="' + y + '" r="5" fill="#8ccf4a"/><circle cx="' + x + '" cy="' + y + '" r="2.2" fill="#d9f0a8"/>';
+    case 'jal': return '<circle cx="' + x + '" cy="' + y + '" r="5.6" fill="none" stroke="#2f8a2f" stroke-width="2.6"/>';
+  }
+  return '';
+}
+function scatter(kind, cx, cy, rx, ry, n, a0) {
+  const k = KIND[kind]; let s = '';
+  for (let i = 0; i < n; i++) {
+    const rr = Math.sqrt((i + .6) / n), a = (a0 || 0) + i * 2.399;
+    s += topping(k.t[i % k.t.length], +(cx + Math.cos(a) * rr * rx).toFixed(1), +(cy + Math.sin(a) * rr * ry).toFixed(1), i);
+  }
+  return s;
+}
+function pizzaArt(kind, pull) {
+  const k = KIND[kind];
+  let s = BOARD + (pull ? '<g transform="translate(-14 -16) scale(.82)">' : '');
+  s += circ(100, 100, 72, '#c98a3c') + circ(100, 100, 69, '#e2a955') + circ(100, 100, 62, k.sauce ? k.s : k.c);
+  if (!k.sauce) s += '<circle cx="100" cy="100" r="62" fill="none" stroke="' + k.s + '" stroke-width="3" opacity=".35"/>';
+  if (k.gold) s += '<circle cx="100" cy="100" r="66" fill="none" stroke="#e0af55" stroke-width="1.6" opacity=".9"/>';
+  s += scatter(kind, 100, 100, 50, 50, kind === 'margherita' ? 7 : 12, .4);
+  s += '<path d="M100 38V162M38 100H162M56 56L144 144M144 56L56 144" stroke="#8a5a1e" stroke-width="1.4" opacity=".4"/>';
+  s += ellp(78, 74, 26, 9, '#fff', .13);
+  if (pull) {
+    s += '</g><path d="M104 104L186 130Q176 176 120 180Z" fill="#c98a3c"/><path d="M106 108L176 130Q168 168 122 172Z" fill="' + k.c + '"/>';
+    s += '<path d="M112 120q4 22 2 40M132 124q2 18-2 36M152 130q0 16-6 30" stroke="#ffe9a0" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>';
+    s += topping('pep', 138, 140, 1) + topping('olv', 120, 150, 2) + topping('grn', 152, 152, 3);
+    s += '<path d="M104 104Q96 130 108 156" stroke="#ffd96b" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  }
+  return s + (pull ? '' : STEAM);
+}
+function boat(x, y, rot, sc, kind) {
+  const k = KIND[kind], inner = k.sauce ? k.s : k.c;
+  let s = '<g transform="translate(' + x + ' ' + y + ') rotate(' + rot + ') scale(' + sc + ')">';
+  s += '<path d="M-48 0Q0-36 48 0Q0 36-48 0Z" fill="#000" opacity=".18" transform="translate(2 6)"/>';
+  s += '<path d="M-48 0Q0-36 48 0Q0 36-48 0Z" fill="#c98a3c"/><path d="M-44 0Q0-31 44 0Q0 31-44 0Z" fill="#e2a955"/>';
+  s += '<path d="M-36 0Q0-22 36 0Q0 22-36 0Z" fill="' + inner + '"/><path d="M-36 0Q0-22 36 0Q0 22-36 0Z" fill="none" stroke="' + k.s + '" stroke-width="2" opacity=".35"/>';
+  s += scatter(kind, 0, 0, 24, 9, 6, x) + '<path d="M-26-9Q-6-17 14-14" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".28"/></g>';
+  return s;
+}
+function fatayerArt(kind) {
+  let s = PLATE + boat(100, 62, -4, .92, kind) + boat(98, 112, 3, .92, kind);
+  s += '<g transform="translate(100 156)"><path d="M-30 14L0-24L30 14Z" fill="#c98a3c" transform="translate(2 4)" opacity=".4"/><path d="M-30 12L0-24L30 12Q0 22-30 12Z" fill="#e2a955"/><path d="M0-24V14M-14-6L14-6" stroke="#b97a2c" stroke-width="2" opacity=".6"/><path d="M-22 8L0-16L22 8Z" fill="#f0c070" opacity=".6"/></g>';
+  s += PARSLEY(40, 160) + PARSLEY(162, 40) + circ(160, 150, 8, '#d6402f') + circ(157, 147, 2.5, '#f58a7c');
+  return s + STEAM;
+}
+function calzoneArt(kind) {
+  const k = KIND[kind];
+  let s = BOARD;
+  s += '<g transform="rotate(-8 100 96)"><path d="M26 124Q26 40 100 40Q174 40 174 124Z" fill="#000" opacity=".18" transform="translate(3 6)"/>';
+  s += '<path d="M26 124Q26 40 100 40Q174 40 174 124Z" fill="#c98a3c"/><path d="M33 120Q34 48 100 48Q166 48 167 120Z" fill="#e2a955"/>';
+  s += '<path d="M44 112Q48 62 100 58Q150 60 156 112Z" fill="#edb866"/>';
+  for (let i = 0; i < 12; i++) { const x = 32 + i * 12.4; s += '<ellipse cx="' + x.toFixed(1) + '" cy="124" rx="6.4" ry="5.6" fill="#b97a2c"/><ellipse cx="' + x.toFixed(1) + '" cy="122.5" rx="4.6" ry="3.2" fill="#d99a48"/>'; }
+  s += '<path d="M86 66Q100 60 116 66" stroke="#8a5a1e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M82 78Q100 70 120 78" stroke="#8a5a1e" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  s += '<path d="M90 66Q100 63 108 66Q100 70 90 66Z" fill="' + k.c + '"/>' + '<path d="M70 70Q60 90 62 108" stroke="#fff4d8" stroke-width="6" fill="none" stroke-linecap="round" opacity=".28"/></g>';
+  s += '<g transform="translate(140 150) rotate(-4)"><path d="M-34 20Q-34-22 0-22Q34-22 34 20Z" fill="#c98a3c"/><path d="M-28 16Q-28-16 0-16Q28-16 28 16Z" fill="' + (k.sauce ? k.s : k.c) + '"/>';
+  s += scatter(kind, 0, 4, 20, 9, 4, 1.3) + '<path d="M-10 16q-2 10 1 16M4 16q-1 12 2 18M16 16q0 8 2 12" stroke="#ffe9a0" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".85"/></g>';
+  return s + STEAM;
+}
+Object.keys(KIND).forEach(k => { ART['pz-' + k] = () => pizzaArt(k); ART['ft-' + k] = () => fatayerArt(k); ART['cz-' + k] = () => calzoneArt(k); });
+ART.pizza = () => pizzaArt('nileen', true);
+ART.fatayer = () => fatayerArt('nileen');
+ART.calzone = () => calzoneArt('nileen');
+
 const art = n => '<svg viewBox="0 0 200 200" aria-hidden="true">' + (ART[n] || ART.mandi)() + '</svg>';
 
 function fishSVG(c1, c2, c3) {
@@ -1125,6 +1284,7 @@ function el(tag, cls, text) {
 function priceNode(item, cls) {
   const p = el("span", cls, fmtPrice(item.price));
   if (data.meta.currency) p.appendChild(el("span", "cur", data.meta.currency));
+  if (item.sizes) { const f = el("span", "from", t().from); if (lang === "ar") p.appendChild(f); else p.insertBefore(f, p.firstChild); }
   return p;
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -1397,8 +1557,26 @@ function openSheet(item, cat) {
   }
   const d = $("s-desc"), desc = item.description && (item.description[lang] || item.description.ar);
   d.hidden = !desc; d.textContent = desc || "";
-  const pr = $("s-price"); pr.textContent = fmtPrice(item.price);
-  if (data.meta.currency) pr.appendChild(el("small", null, data.meta.currency));
+  const pr = $("s-price"), sz = $("s-sizes"), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const showPrice = v => { pr.textContent = fmtPrice(v); if (data.meta.currency) pr.appendChild(el("small", null, data.meta.currency)); };
+  sz.textContent = "";
+  if (item.sizes && item.sizes.length) {
+    const cur = item.sizes.find(x => x.id === "M") || item.sizes[0];
+    sz.hidden = false; sz.setAttribute("aria-label", s.size);
+    item.sizes.forEach(x => {
+      const b = el("button", "sz"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.id = x.id;
+      b.setAttribute("aria-checked", String(x === cur));
+      const n = el("span", "sz-n", pick(x.label) + " (" + x.id + ")"); n.dir = "auto";
+      b.appendChild(n); b.appendChild(el("span", "sz-p", fmtPrice(x.price)));
+      b.addEventListener("click", () => {
+        sz.querySelectorAll(".sz").forEach(o => o.setAttribute("aria-checked", String(o === b)));
+        showPrice(x.price);
+        if (!reduce && pr.animate) pr.animate([{ transform: "scale(.9)", opacity: .4 }, { transform: "none", opacity: 1 }], { duration: 280, easing: "cubic-bezier(.2,.7,.2,1)" });
+      });
+      sz.appendChild(b);
+    });
+    showPrice(cur.price);
+  } else { sz.hidden = true; showPrice(item.price); }
   const st = $("s-status"), off = item.status !== "available";
   st.hidden = !off; st.textContent = off ? (item.status === "soldout" ? s.sold : s.temp) : "";
   $("scrim").classList.add("on");
@@ -1425,7 +1603,11 @@ function bind() {
   document.addEventListener("keydown", e => {
     const on = $("scrim").classList.contains("on");
     if (e.key === "Escape" && on) closeSheet();
-    if (e.key === "Tab" && on) { e.preventDefault(); $("s-close").focus(); }
+    if (e.key === "Tab" && on) {
+      e.preventDefault();
+      const f = [...$("sheet").querySelectorAll("button:not([hidden])")], i = f.indexOf(document.activeElement);
+      f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+    }
   });
   window.addEventListener("resize", sizeScene);
 }
